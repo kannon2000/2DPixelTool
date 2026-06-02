@@ -1,0 +1,40 @@
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.tool-group button {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.tool-separator {
+  width: 80%;
+  height: 1px;
+  background-color: var(--border-color);
+  margin: 5px 0;
+}
+
+.brush-size-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.brush-size-control input {
+  width: 40px;
+  transform: rotate(-90deg);
+  margin-top: 25px;
+  margin-bottom: 15px;
+}

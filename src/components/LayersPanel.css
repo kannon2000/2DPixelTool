@@ -1,0 +1,56 @@
+.layers-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.layers-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.layers-header h3 {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.layers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.layer-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background-color: var(--bg-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.layer-item:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.layer-item.active {
+  background-color: var(--accent-color);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.visibility-toggle {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent !important;
+}
+
+.layer-name {
+  font-size: 0.85rem;
+}

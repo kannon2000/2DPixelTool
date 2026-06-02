@@ -1,0 +1,32 @@
+.workspace-container {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  background-color: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+}
+
+.workspace-container:active {
+  cursor: crosshair;
+}
+
+.canvas-wrapper {
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+  background-color: transparent;
+}
+
+/* Standard Checkerboard Pattern for transparent background */
+.checkerboard {
+  background-image: 
+    linear-gradient(45deg, #ccc 25%, transparent 25%), 
+    linear-gradient(-45deg, #ccc 25%, transparent 25%), 
+    linear-gradient(45deg, transparent 75%, #ccc 75%), 
+    linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 16px 16px; /* Will be scaled by the zoom transform */
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}

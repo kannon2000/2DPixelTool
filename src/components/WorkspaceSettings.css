@@ -1,0 +1,27 @@
+.workspace-settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.workspace-settings-panel h3 {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.size-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.size-form input {
+  width: 50px;
+  padding: 4px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: 4px;
+}
