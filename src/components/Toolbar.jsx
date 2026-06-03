@@ -1,4 +1,4 @@
-import { Pencil, Eraser, PaintBucket, Pipette, Undo, Redo, Download, Upload, Wind, CloudRain, Combine, Move, Wand2 } from 'lucide-react';
+import { Pencil, Eraser, PaintBucket, Pipette, Undo, Redo, Download, Upload, Wind, CloudRain, Combine, Move, Wand2, Zap, Square } from 'lucide-react';
 import useEditorStore from '../store/editorStore';
 import { removeBackground } from '../utils/canvasUtils';
 import './Toolbar.css';
@@ -14,23 +14,28 @@ const Toolbar = () => {
 
   const handleRemoveBackground = () => {
     const state = useEditorStore.getState();
-    const activeLayer = state.layers[state.activeLayerIndex];
-    const canvas = document.getElementById(`layer-${activeLayer.id}`);
+    const activeFrame = state.frames[state.activeFrameIndex];
+    if (!activeFrame) return;
+    const activeLayer = activeFrame.layers[state.activeLayerIndex];
+    const canvas = document.getElementById(`layer-${activeFrame.id}-${activeLayer.id}`);
     if (!canvas) return;
     
     const ctx = canvas.getContext('2d');
-    const width = state.width;
-    const height = state.height;
+    const width = activeFrame.width;
+    const height = activeFrame.height;
     const imageData = ctx.getImageData(0, 0, width, height);
     
     const modified = removeBackground(imageData, state.fillTolerance);
     if (modified) {
       ctx.putImageData(imageData, 0, 0);
-      const historyData = state.layers.map(layer => {
-        const lc = document.getElementById(`layer-${layer.id}`);
-        return lc ? lc.getContext('2d').getImageData(0, 0, width, height) : null;
+      const framesData = state.frames.map(frame => {
+        const layerDatas = frame.layers.map(layer => {
+          const lc = document.getElementById(`layer-${frame.id}-${layer.id}`);
+          return lc ? lc.getContext('2d').getImageData(0, 0, frame.width, frame.height) : null;
+        });
+        return { id: frame.id, width: frame.width, height: frame.height, layerDatas };
       });
-      state.pushHistory(historyData);
+      state.pushHistory(framesData);
     }
   };
 
@@ -50,6 +55,13 @@ const Toolbar = () => {
           title="Eraser (E)"
         >
           <Eraser size={20} />
+        </button>
+        <button 
+          className={selectedTool === 'rectangle' ? 'active' : ''} 
+          onClick={() => setSelectedTool('rectangle')}
+          title="Rectangle Fill/Erase (R)"
+        >
+          <Square size={20} />
         </button>
         <button 
           className={selectedTool === 'pan' ? 'active' : ''} 
@@ -138,6 +150,9 @@ const Toolbar = () => {
          </button>
          <button onClick={() => setModalOpen('Shadow', true)} title="Auto-Shadow Generator">
            <CloudRain size={20} />
+         </button>
+         <button onClick={() => setModalOpen('PureEraser', true)} title="Pure Eraser (Background Remover)">
+           <Zap size={20} />
          </button>
       </div>
     </div>

@@ -6,6 +6,7 @@ import ImportModal from './components/modals/ImportModal';
 import ExportModal from './components/modals/ExportModal';
 import ShadowGeneratorModal from './components/modals/ShadowGeneratorModal';
 import IdleGeneratorModal from './components/modals/IdleGeneratorModal';
+import PureEraserModal from './components/modals/PureEraserModal';
 import WorkspaceSettings from './components/WorkspaceSettings';
 import './App.css';
 
@@ -33,6 +34,7 @@ function App() {
       <ExportModal />
       <ShadowGeneratorModal />
       <IdleGeneratorModal />
+      <PureEraserModal />
     </div>
   );
 }

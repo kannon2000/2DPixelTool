@@ -4,7 +4,10 @@ import './Modals.css';
 import { useRef, useState, useEffect } from 'react';
 
 const ShadowGeneratorModal = () => {
-  const { isShadowModalOpen, setModalOpen, width, height, layers, activeLayerIndex } = useEditorStore();
+  const { isShadowModalOpen, setModalOpen, frames, activeFrameIndex, activeLayerIndex } = useEditorStore();
+  const activeFrame = frames[activeFrameIndex] || frames[0];
+  const width = activeFrame?.width || 64;
+  const height = activeFrame?.height || 64;
   const previewRef = useRef(null);
   
   const [offsetX, setOffsetX] = useState(2);
@@ -21,16 +24,18 @@ const ShadowGeneratorModal = () => {
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       
-      [...layers].reverse().forEach(layer => {
-        if (layer.visible) {
-          const layerCanvas = document.getElementById(`layer-${layer.id}`);
-          if (layerCanvas) ctx.drawImage(layerCanvas, 0, 0);
+      // Draw visible layers from bottom to top
+      activeFrame.layers.forEach(layer => {
+        if (!layer.visible) return;
+        const layerCanvas = document.getElementById(`layer-${activeFrame.id}-${layer.id}`);
+        if (layerCanvas) {
+          ctx.drawImage(layerCanvas, 0, 0);
         }
       });
       
       setCompositedData(ctx.getImageData(0, 0, width, height));
     }
-  }, [isShadowModalOpen, width, height, layers]);
+  }, [isShadowModalOpen, width, height, activeFrame]);
 
   useEffect(() => {
     if (isShadowModalOpen && compositedData && previewRef.current) {
@@ -62,14 +67,27 @@ const ShadowGeneratorModal = () => {
 
   const handleApply = () => {
     if (!previewRef.current) return;
-    const layersStore = useEditorStore.getState().layers;
+    const activeFrameState = useEditorStore.getState().frames[activeFrameIndex];
+    if (!activeFrameState) return;
+    const layersStore = activeFrameState.layers;
     const activeLayer = layersStore[activeLayerIndex];
-    const canvas = document.getElementById(`layer-${activeLayer.id}`);
+    if (!activeLayer) return;
+    
+    const canvas = document.getElementById(`layer-${activeFrameState.id}-${activeLayer.id}`);
     if (canvas) {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(previewRef.current, 0, 0);
-      useEditorStore.getState().pushHistory([...layersStore.map(l => document.getElementById(`layer-${l.id}`).getContext('2d').getImageData(0,0,width,height))]);
+      
+      const framesData = useEditorStore.getState().frames.map(frame => {
+        const layerDatas = frame.layers.map(layer => {
+          const lc = document.getElementById(`layer-${frame.id}-${layer.id}`);
+          return lc ? lc.getContext('2d').getImageData(0, 0, frame.width, frame.height) : null;
+        });
+        return { id: frame.id, width: frame.width, height: frame.height, layerDatas };
+      });
+      useEditorStore.getState().pushHistory(framesData);
+      
       setModalOpen('Shadow', false);
     }
   };

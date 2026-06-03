@@ -3,7 +3,8 @@ import { Eye, EyeOff, Layers } from 'lucide-react';
 import './LayersPanel.css';
 
 const LayersPanel = () => {
-  const { layers, activeLayerIndex, setActiveLayer, toggleLayerVisibility } = useEditorStore();
+  const { frames, activeFrameIndex, activeLayerIndex, setActiveLayer, toggleLayerVisibility } = useEditorStore();
+  const layers = frames[activeFrameIndex]?.layers || [];
 
   return (
     <div className="layers-panel">

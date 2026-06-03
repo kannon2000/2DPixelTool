@@ -5,7 +5,10 @@ import { useRef, useState, useEffect } from 'react';
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
 
 const IdleGeneratorModal = () => {
-  const { isIdleModalOpen, setModalOpen, width, height, layers } = useEditorStore();
+  const { isIdleModalOpen, setModalOpen, frames, activeFrameIndex } = useEditorStore();
+  const activeFrame = frames[activeFrameIndex] || frames[0];
+  const width = activeFrame?.width || 64;
+  const height = activeFrame?.height || 64;
   const previewRef = useRef(null);
   const [dataUrl, setDataUrl] = useState('');
   const [gifUrl, setGifUrl] = useState('');
@@ -19,20 +22,22 @@ const IdleGeneratorModal = () => {
   useEffect(() => {
     if (isIdleModalOpen) {
       // 1. Composite current layers
-      const baseCanvas = document.createElement('canvas');
-      baseCanvas.width = width;
-      baseCanvas.height = height;
-      const bCtx = baseCanvas.getContext('2d');
-      [...layers].reverse().forEach(layer => {
-        if (layer.visible) {
-          const lc = document.getElementById(`layer-${layer.id}`);
-          if (lc) bCtx.drawImage(lc, 0, 0);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      activeFrame.layers.forEach(layer => {
+        if (!layer.visible) return;
+        const layerCanvas = document.getElementById(`layer-${activeFrame.id}-${layer.id}`);
+        if (layerCanvas) {
+          ctx.drawImage(layerCanvas, 0, 0);
         }
       });
 
       // 2. Generate Spritesheet and GIF frames
+      const gap = 5;
       const sheetCanvas = document.createElement('canvas');
-      sheetCanvas.width = width * frameCount;
+      sheetCanvas.width = (width * frameCount) + (gap * (frameCount - 1));
       sheetCanvas.height = height;
       const sCtx = sheetCanvas.getContext('2d');
       sCtx.imageSmoothingEnabled = false;
@@ -55,9 +60,9 @@ const IdleGeneratorModal = () => {
         // Anchor to bottom
         fCtx.translate(width / 2, height);
         fCtx.scale(1, scaleY);
-        fCtx.drawImage(baseCanvas, -width / 2, -height);
+        fCtx.drawImage(canvas, -width / 2, -height);
         
-        sCtx.drawImage(fCanvas, i * width, 0);
+        sCtx.drawImage(fCanvas, i * (width + gap), 0);
         frames.push(fCanvas);
       }
 
@@ -129,7 +134,7 @@ const IdleGeneratorModal = () => {
         cancelAnimationFrame(animFrameRef.current);
       }
     };
-  }, [isIdleModalOpen, width, height, layers, intensity, frameCount]);
+  }, [isIdleModalOpen, width, height, activeFrame, intensity, frameCount]);
 
   if (!isIdleModalOpen) return null;
 

@@ -4,7 +4,22 @@ import './Modals.css';
 import { useRef, useEffect, useState } from 'react';
 
 const ExportModal = () => {
-  const { isExportModalOpen, setModalOpen, width, height, layers } = useEditorStore();
+  const { isExportModalOpen, setModalOpen, frames } = useEditorStore();
+  const [scale, setScale] = useState(1);
+  
+  const gap = 5;
+  const columns = Math.min(frames.length, 8);
+  const rows = Math.ceil(frames.length / 8);
+  
+  const cellWidth = frames.length > 0 ? Math.max(...frames.map(f => f.width)) : 64;
+  const cellHeight = frames.length > 0 ? Math.max(...frames.map(f => f.height)) : 64;
+  
+  const totalWidth = frames.length > 0 ? (columns * cellWidth) + ((columns - 1) * gap) : 64;
+  const maxHeight = frames.length > 0 ? (rows * cellHeight) + ((rows - 1) * gap) : 64;
+  
+  const finalWidth = totalWidth * scale;
+  const finalHeight = maxHeight * scale;
+  
   const previewRef = useRef(null);
   const [dataUrl, setDataUrl] = useState('');
 
@@ -12,18 +27,26 @@ const ExportModal = () => {
     if (isExportModalOpen) {
       // Composite layers
       const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = finalWidth;
+      canvas.height = finalHeight;
       const ctx = canvas.getContext('2d');
       
-      // Draw visible layers from bottom to top
-      [...layers].reverse().forEach(layer => {
-        if (layer.visible) {
-          const layerCanvas = document.getElementById(`layer-${layer.id}`);
+      // Draw visible layers from bottom to top for each frame
+      frames.forEach((frame, index) => {
+        const col = index % 8;
+        const row = Math.floor(index / 8);
+        const currentX = col * (cellWidth + gap) * scale;
+        const currentY = row * (cellHeight + gap) * scale;
+        
+        const frameW = frame.width * scale;
+        const frameH = frame.height * scale;
+        frame.layers.forEach(layer => {
+          if (!layer.visible) return;
+          const layerCanvas = document.getElementById(`layer-${frame.id}-${layer.id}`);
           if (layerCanvas) {
-            ctx.drawImage(layerCanvas, 0, 0);
+            ctx.drawImage(layerCanvas, 0, 0, frame.width, frame.height, currentX, currentY, frameW, frameH);
           }
-        }
+        });
       });
       
       const url = canvas.toDataURL('image/png');
@@ -31,11 +54,11 @@ const ExportModal = () => {
       
       if (previewRef.current) {
         const pCtx = previewRef.current.getContext('2d');
-        pCtx.clearRect(0, 0, width, height);
-        pCtx.drawImage(canvas, 0, 0);
+        pCtx.clearRect(0, 0, totalWidth, maxHeight);
+        pCtx.drawImage(canvas, 0, 0, finalWidth, finalHeight, 0, 0, totalWidth, maxHeight);
       }
     }
-  }, [isExportModalOpen, width, height, layers]);
+  }, [isExportModalOpen, frames, scale]);
 
   if (!isExportModalOpen) return null;
 
@@ -48,13 +71,13 @@ const ExportModal = () => {
         </div>
         
         <div className="modal-body">
-          <p>Preview ({width}x{height})</p>
-          <div className="export-preview-container checkerboard">
+          <p>Preview ({totalWidth}x{maxHeight}) {frames.length > 1 ? `[${frames.length} frames]` : ''}</p>
+          <div className="export-preview-container checkerboard" style={{ overflowX: 'auto' }}>
             <canvas 
               ref={previewRef} 
-              width={width} 
-              height={height} 
-              style={{ width: '100%', height: '100%', imageRendering: 'pixelated' }}
+              width={totalWidth} 
+              height={maxHeight} 
+              style={{ width: '100%', height: 'auto', imageRendering: 'pixelated', minHeight: '100px', objectFit: 'contain' }}
             />
           </div>
           

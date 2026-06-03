@@ -4,7 +4,12 @@ import './Modals.css';
 import { useRef, useState } from 'react';
 
 const ImportModal = () => {
-  const { isImportModalOpen, setModalOpen, width, height, activeLayerIndex } = useEditorStore();
+  const { isImportModalOpen, setModalOpen, frames, activeFrameIndex, activeLayerIndex } = useEditorStore();
+  
+  const activeFrame = frames[activeFrameIndex] || frames[0];
+  const width = activeFrame?.width || 64;
+  const height = activeFrame?.height || 64;
+
   const [imageSrc, setImageSrc] = useState(null);
   const [previewSize, setPreviewSize] = useState({ w: width, h: height });
   const [crop, setCrop] = useState({ x: 0, y: 0, w: width, h: height });
@@ -72,11 +77,13 @@ const ImportModal = () => {
   const handleRasterize = () => {
     if (!imageSrc) return;
     
-    const layersStore = useEditorStore.getState().layers;
+    const activeFrame = useEditorStore.getState().frames[activeFrameIndex];
+    if (!activeFrame) return;
+    const layersStore = activeFrame.layers;
     const activeLayer = layersStore[activeLayerIndex];
     if (!activeLayer) return;
     
-    const canvas = document.getElementById(`layer-${activeLayer.id}`);
+    const canvas = document.getElementById(`layer-${activeFrame.id}-${activeLayer.id}`);
     if (canvas) {
       const ctx = canvas.getContext('2d');
       const img = new Image();
@@ -88,12 +95,99 @@ const ImportModal = () => {
         const y = (height - previewSize.h) / 2;
         ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, x, y, previewSize.w, previewSize.h);
         
-        useEditorStore.getState().pushHistory([...layersStore.map(l => document.getElementById(`layer-${l.id}`).getContext('2d').getImageData(0,0,width,height))]);
+        useEditorStore.getState().pushHistory([...layersStore.map(l => document.getElementById(`layer-${activeFrame.id}-${l.id}`).getContext('2d').getImageData(0,0,activeFrame.width,activeFrame.height))]);
         setModalOpen('Import', false);
         setImageSrc(null);
       };
       img.src = imageSrc;
     }
+  };
+
+  const handleAutoExtract = () => {
+    if (!imageSrc) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      
+      const width = canvas.width;
+      const height = canvas.height;
+      const visited = new Uint8Array(width * height);
+      
+      const sprites = [];
+      
+      const getPixelAlpha = (x, y) => {
+        if (x < 0 || x >= width || y < 0 || y >= height) return 0;
+        return data[(y * width + x) * 4 + 3];
+      };
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const idx = y * width + x;
+          if (visited[idx]) continue;
+          
+          if (getPixelAlpha(x, y) > 0) {
+            const queue = [[x, y]];
+            visited[idx] = 1;
+            
+            let minX = x, maxX = x, minY = y, maxY = y;
+            let head = 0;
+            
+            while (head < queue.length) {
+              const [cx, cy] = queue[head++];
+              
+              if (cx < minX) minX = cx;
+              if (cx > maxX) maxX = cx;
+              if (cy < minY) minY = cy;
+              if (cy > maxY) maxY = cy;
+              
+              for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                  if (dx === 0 && dy === 0) continue;
+                  const nx = cx + dx;
+                  const ny = cy + dy;
+                  if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                    const nIdx = ny * width + nx;
+                    if (!visited[nIdx] && getPixelAlpha(nx, ny) > 0) {
+                      visited[nIdx] = 1;
+                      queue.push([nx, ny]);
+                    }
+                  }
+                }
+              }
+            }
+            
+            const w = maxX - minX + 1;
+            const h = maxY - minY + 1;
+            
+            // Extract the sprite image
+            const spriteCanvas = document.createElement('canvas');
+            spriteCanvas.width = w;
+            spriteCanvas.height = h;
+            const sCtx = spriteCanvas.getContext('2d');
+            sCtx.drawImage(canvas, minX, minY, w, h, 0, 0, w, h);
+            
+            sprites.push({ w, h, img: spriteCanvas });
+          } else {
+            visited[idx] = 1;
+          }
+        }
+      }
+      
+      const store = useEditorStore.getState();
+      sprites.forEach(sprite => {
+        store.addFrame(sprite.w, sprite.h, false, sprite.img);
+      });
+      
+      setModalOpen('Import', false);
+      setImageSrc(null);
+    };
+    img.src = imageSrc;
   };
 
   if (!isImportModalOpen) return null;
@@ -156,7 +250,14 @@ const ImportModal = () => {
                 <label>Crop H:</label>
                 <input type="number" value={crop.h} onChange={e => setCrop({...crop, h: parseInt(e.target.value) || 0})} />
               </div>
-              <button className="btn-primary" onClick={handleRasterize}>Rasterize to Canvas</button>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
+                <button className="btn-secondary" onClick={handleAutoExtract} style={{ flex: 1, backgroundColor: '#3b82f6', color: 'white' }}>
+                  Auto-Extract Sprites
+                </button>
+                <button className="btn-primary" onClick={handleRasterize} style={{ flex: 1 }}>
+                  Rasterize to Canvas
+                </button>
+              </div>
             </div>
           )}
         </div>
